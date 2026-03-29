@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kurir Logistik App - Node.js UI</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #eef2f3; margin: 0; padding: 20px;}
+        .container { max-width: 500px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        h2 { color: #0056b3; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; }
+        .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box;}
+        button { background: #0056b3; color: white; padding: 10px; width: 100%; border: none; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #004494; }
+        #log { margin-top: 15px; padding: 10px; background: #222; color: #0f0; border-radius: 5px; font-family: monospace; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🚚 Update Status Paket (Aplikasi Kurir)</h2>
+        <div class="input-group">
+            <label>Nama Kurir:</label>
+            <input type="text" id="driver" placeholder="Masukkan nama panggilan Anda">
+        </div>
+        <div class="input-group">
+            <label>Status Pengiriman:</label>
+            <select id="status">
+                <option value="IN_TRANSIT">Dalam Perjalanan (In Transit)</option>
+                <option value="DELIVERED">Paket Sampai (Delivered)</option>
+                <option value="FAILED">Gagal Dikirim</option>
+            </select>
+        </div>
+        <button onclick="updateLocation()">Kirim Peringatan Lokasi</button>
+        <div id="log"></div>
+    </div>
+    <script>
+        async function updateLocation() {
+            const driver = document.getElementById("driver").value;
+            const status = document.getElementById("status").value;
+            const logBox = document.getElementById("log");
+
+            logBox.style.display = "block";
+            logBox.innerHTML = "Memproses integrasi dengan API AWS Serverless...";
+
+            try {
+                const res = await fetch('/api/update-status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ driver_name: driver, status: status, location: "Latitude/Longitude Mock" })
+                });
+                const data = await res.json();
+                if(res.ok) {
+                    logBox.innerHTML = `Sukses! AWS Step Functions mendeteksi update.<br>Response: ${JSON.stringify(data)}`;
+                } else {
+                    logBox.innerHTML = `Error: ${JSON.stringify(data)}`;
+                }
+            } catch (err) {
+                logBox.innerHTML = `Fail API: Pastikan layanan AWS menyala dan environment dicantumkan.`;
+            }
+        }
+    </script>
+</body>
+</html>

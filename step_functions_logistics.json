@@ -1,0 +1,44 @@
+{
+  "Comment": "Workflow kurir mengupdate paket logistik. Menerima data dari API Gateway -> Mengecek apakah paket 'DELIVERED', jika ya mengirim notifikasi via SNS, lalu mengeksekusi Lambda ke DB DynamoDB.",
+  "StartAt": "LogisticsLambdaUpdate",
+  "States": {
+    "LogisticsLambdaUpdate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "arn:aws:lambda:REGION:ACCOUNT:function:LogisticsTrackingFunction:$LATEST",
+        "Payload": {
+          "body.$": "$"
+        }
+      },
+      "ResultPath": "$.lambdaResult",
+      "Next": "PeriksaStatusPengiriman"
+    },
+    "PeriksaStatusPengiriman": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.lambdaResult.Payload.delivery_status",
+          "StringEquals": "DELIVERED",
+          "Next": "KirimNotifikasiSelesai"
+        }
+      ],
+      "Default": "SelesaiNormal"
+    },
+    "KirimNotifikasiSelesai": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:REGION:ACCOUNT:LogisticsAlertTopic",
+        "Message": {
+          "subject": "📦 Paket Telah Diterima (Delivered)",
+          "detail.$": "$.lambdaResult.Payload.tracking_id"
+        }
+      },
+      "End": true
+    },
+    "SelesaiNormal": {
+      "Type": "Succeed"
+    }
+  }
+}
